@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="T-002.jpg">
+  <title>Inventario Arrocero Guayas</title>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <main class="login-page">
+    <button class="theme-toggle login-theme" id="themeToggle" type="button">☾</button>
+
+    <section class="login-shell">
+      <div class="login-brand">
+        <div class="brand-mark">IA</div>
+        <p class="eyebrow">GESTIÓN AGRÍCOLA</p>
+        <h1>Inventario<br>Arrocero</h1>
+        <p class="brand-copy">Control y administración de cultivos, cosechas, mantenimiento y transporte.</p>
+        <div class="brand-decoration">✳ · ✳ · ✳</div>
+      </div>
+
+      <div class="login-card">
+        <p class="eyebrow">BIENVENIDO</p>
+        <h2>Iniciar sesión</h2>
+        <p class="muted">Ingresa tus credenciales para continuar.</p>
+
+        <form id="loginForm">
+          <label for="username">Usuario</label>
+          <input id="username" type="text" placeholder="Ingresa tu usuario" autocomplete="username" required>
+
+          <label for="password">Contraseña</label>
+          <div class="password-wrap">
+            <input id="password" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
+            <button class="show-password" id="showPassword" type="button">Mostrar</button>
+          </div>
+
+          <p id="loginError" class="form-error" aria-live="polite"></p>
+
+          <button class="btn btn-primary login-submit" id="loginSubmitBtn" type="submit">
+            Ingresar <span>→</span>
+          </button>
+        </form>
+
+        <div class="login-hint">
+          <strong>Acceso de demostración</strong><br>
+          Usuario: T-001<br>
+          Contraseña: arroz2009
+        </div>
+      </div>
+    </section>
+
+    <p class="login-footer">INVENTARIO ARROCERO GUAYAS · SISTEMA DE GESTIÓN</p>
+  </main>
+
+  <script src="java.js"></script>
+</body>
+</html>

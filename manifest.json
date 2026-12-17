@@ -1,0 +1,10 @@
+{
+  "name": "Inventario Arrocero Guayas",
+  "short_name": "InvArrocero",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#285b2c",
+  "description": "Sistema de gestión agrícola para control de cultivo, cosecha, mantenimiento y transporte.",
+  "icons": []
+}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="T-002.jpg">
+  <title>Panel - Inventario Arrocero</title>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="brand-title">Inventario Arrocero</span>
+        <p class="brand-subtitle">Sistema de gestión agrícola · Guayas</p>
+      </div>
+      <div class="header-actions">
+        <span class="season-label">CAMPAÑA AGRÍCOLA</span>
+        <button class="btn btn-outline restore-btn" id="restoreDemoBtn" type="button">↻ Restaurar Demo</button>
+        <button class="theme-toggle" id="themeToggle" type="button">☾</button>
+        <button class="logout-btn" id="logoutBtn" type="button" title="Cerrar sesión">⇥</button>
+      </div>
+    </div>
+
+    <nav class="main-nav">
+      <button class="nav-link active" data-view="resumen">Resumen</button>
+      <button class="nav-link" data-view="cultivo">Cultivo</button>
+      <button class="nav-link" data-view="cosecha">Cosecha</button>
+      <button class="nav-link" data-view="mantenimiento">Mantenimiento</button>
+      <button class="nav-link" data-view="transporte">Transporte</button>
+    </nav>
+  </header>
+
+  <main class="dashboard">
+
+    <!-- RESUMEN -->
+    <section class="view active" id="view-resumen">
+      <div class="section-heading page-heading">
+        <div>
+          <p class="eyebrow">PANEL GENERAL</p>
+          <h2>Resumen de operaciones</h2>
+          <p class="muted">Indicadores generales de la actividad agrícola.</p>
+        </div>
+        <button class="btn btn-primary" id="newRecordBtn">+ Nuevo registro</button>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span>SUPERFICIE CULTIVADA</span>
+          <strong id="statHectares">0 ha</strong>
+          <p id="statLots">0 lotes registrados</p>
+        </article>
+        <article class="stat-card">
+          <span>PRODUCCIÓN TOTAL</span>
+          <strong id="statTons">0 t</strong>
+          <p id="statHarvests">0 cosechas registradas</p>
+        </article>
+        <article class="stat-card">
+          <span>COSTO MANTENIMIENTO</span>
+          <strong id="statCost">$0</strong>
+          <p id="statMaint">0 intervenciones</p>
+        </article>
+        <article class="stat-card">
+          <span>TRANSPORTES</span>
+          <strong id="statTransport">0</strong>
+          <p id="statTransit">0 en tránsito</p>
+        </article>
+      </div>
+
+      <section class="content-section">
+        <div class="section-heading">
+          <h2>Indicadores Clave de Rendimiento (KPI)</h2>
+          <span class="section-note">Calculados automáticamente según los registros</span>
+        </div>
+        <div class="stats-grid kpi-grid">
+          <article class="stat-card kpi-card">
+            <span>HUMEDAD PROMEDIO</span>
+            <strong id="kpiHumidity">0%</strong>
+            <p>Promedio de humedad de las cosechas</p>
+          </article>
+          <article class="stat-card kpi-card">
+            <span>PRODUCCIÓN PROMEDIO</span>
+            <strong id="kpiAverageTons">0 t</strong>
+            <p>Toneladas por cosecha registrada</p>
+          </article>
+          <article class="stat-card kpi-card">
+            <span>MANTENIMIENTOS PENDIENTES</span>
+            <strong id="kpiPending">0</strong>
+            <p>Actividades que requieren atención</p>
+          </article>
+          <article class="stat-card kpi-card">
+            <span>ENTREGAS COMPLETADAS</span>
+            <strong id="kpiDelivered">0</strong>
+            <p id="kpiDeliveryRate">0% de entregas realizadas</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading">
+          <h2>Estado de los lotes</h2>
+          <span class="section-note">Lotes registrados en el sistema</span>
+        </div>
+        <div class="lot-grid" id="lotGrid"></div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading">
+          <h2>Cosechas recientes</h2>
+          <button class="text-button" data-go="cosecha">Ver cosechas →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>LOTE</th><th>FECHA</th><th>TONELADAS</th>
+                <th>HUMEDAD</th><th>CALIDAD</th><th>DESTINO</th>
+              </tr>
+            </thead>
+            <tbody id="recentHarvests"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- CULTIVO -->
+    <section class="view" id="view-cultivo">
+      <div class="section-heading page-heading">
+        <div>
+          <p class="eyebrow">GESTIÓN AGRÍCOLA</p>
+          <h2>Registro de cultivos</h2>
+          <p class="muted">Administración de lotes y etapas de cultivo.</p>
+        </div>
+        <button class="btn btn-primary" data-new="cultivo">+ Nuevo cultivo</button>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" data-search="cultivo" placeholder="Buscar cultivo...">
+        <select class="status-filter" data-filter="cultivo">
+          <option value="">Todos los estados</option>
+          <option>Germinación</option>
+          <option>Macollamiento</option>
+          <option>Floración</option>
+          <option>Llenado de grano</option>
+          <option>Maduración</option>
+        </select>
+        <span class="result-count" id="count-cultivo">0 registros</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>LOTE</th><th>SECTOR</th><th>HECTÁREAS</th><th>VARIEDAD</th>
+            <th>FECHA</th><th>ESTADIO</th><th>RESPONSABLE</th><th>ACCIONES</th>
+          </tr></thead>
+          <tbody id="table-cultivo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- COSECHA -->
+    <section class="view" id="view-cosecha">
+      <div class="section-heading page-heading">
+        <div>
+          <p class="eyebrow">PRODUCCIÓN</p>
+          <h2>Registro de cosechas</h2>
+          <p class="muted">Control de producción, humedad y calidad.</p>
+        </div>
+        <button class="btn btn-primary" data-new="cosecha">+ Nueva cosecha</button>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" data-search="cosecha" placeholder="Buscar cosecha...">
+        <select class="status-filter" data-filter="cosecha">
+          <option value="">Todas las calidades</option>
+          <option>Extra</option><option>Primera</option><option>Segunda</option>
+        </select>
+        <span class="result-count" id="count-cosecha">0 registros</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>LOTE</th><th>FECHA</th><th>TONELADAS</th><th>HUMEDAD</th>
+            <th>CALIDAD</th><th>DESTINO</th><th>ACCIONES</th>
+          </tr></thead>
+          <tbody id="table-cosecha"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MANTENIMIENTO -->
+    <section class="view" id="view-mantenimiento">
+      <div class="section-heading page-heading">
+        <div>
+          <p class="eyebrow">EQUIPAMIENTO</p>
+          <h2>Mantenimiento</h2>
+          <p class="muted">Control de maquinaria y actividades de mantenimiento.</p>
+        </div>
+        <button class="btn btn-primary" data-new="mantenimiento">+ Nuevo mantenimiento</button>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" data-search="mantenimiento" placeholder="Buscar mantenimiento...">
+        <select class="status-filter" data-filter="mantenimiento">
+          <option value="">Todos los estados</option>
+          <option>Pendiente</option><option>Completado</option>
+        </select>
+        <span class="result-count" id="count-mantenimiento">0 registros</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>FECHA</th><th>EQUIPO</th><th>ACTIVIDAD</th><th>RESPONSABLE</th>
+            <th>COSTO</th><th>ESTADO</th><th>ACCIONES</th>
+          </tr></thead>
+          <tbody id="table-mantenimiento"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TRANSPORTE -->
+    <section class="view" id="view-transporte">
+      <div class="section-heading page-heading">
+        <div>
+          <p class="eyebrow">LOGÍSTICA</p>
+          <h2>Transporte</h2>
+          <p class="muted">Seguimiento de vehículos y entregas.</p>
+        </div>
+        <button class="btn btn-primary" data-new="transporte">+ Nuevo transporte</button>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" data-search="transporte" placeholder="Buscar transporte...">
+        <select class="status-filter" data-filter="transporte">
+          <option value="">Todos los estados</option>
+          <option>En tránsito</option><option>Entregado</option>
+        </select>
+        <span class="result-count" id="count-transporte">0 registros</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>FECHA</th><th>VEHÍCULO</th><th>CONDUCTOR</th><th>LOTE</th>
+            <th>DESTINO</th><th>ESTADO</th><th>ACCIONES</th>
+          </tr></thead>
+          <tbody id="table-transporte"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">INVENTARIO ARROCERO GUAYAS <span>·</span> Sistema de gestión agrícola</footer>
+
+  <!-- Ventana de registro -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <section class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Nuevo registro</h2>
+        <button class="close-modal" id="closeModal" type="button">×</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-type="cultivo">Cultivo</button>
+        <button class="modal-tab" data-type="cosecha">Cosecha</button>
+        <button class="modal-tab" data-type="mantenimiento">Mantenimiento</button>
+        <button class="modal-tab" data-type="transporte">Transporte</button>
+      </div>
+      <form class="record-form" id="recordForm">
+        <div class="form-grid" id="formFields"></div>
+        <p class="form-error" id="recordError"></p>
+        <div class="modal-actions">
+          <button class="btn btn-outline" id="cancelModal" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Guardar registro</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="java.js"></script>
+</body>
+</html>
