@@ -647,7 +647,7 @@ if (loginForm) {
 }
 
 /* PANTALLA DE CARGA: 5 SEGUNDOS */
-if (location.pathname.endsWith("carga.html")) {
+if (document.querySelector(".loading-page")) {
   if (!sessionStorage.getItem("arroz-session")) {
     window.location.href = "index.html";
   } else {
