@@ -424,11 +424,6 @@ function restoreDemo() {
 
 /* CONFIGURACIÓN DE LA PLATAFORMA */
 function setupPlatform() {
-  if (!sessionStorage.getItem("arroz-session")) {
-    window.location.href = "index.html";
-    return;
-  }
-
   loadData();
   refresh();
 
@@ -448,8 +443,9 @@ function setupPlatform() {
 
   $("#restoreDemoBtn").addEventListener("click",restoreDemo);
 
-  $("#logoutBtn").addEventListener("click",() => {
+  $("#logoutBtn").addEventListener("click",async () => {
     sessionStorage.removeItem("arroz-session");
+    try { await sbClient.auth.signOut(); } catch {}
     window.location.href = "index.html";
   });
 
@@ -549,117 +545,223 @@ function switchView(view) {
   });
 }
 
+/* SESIÓN (Supabase Auth) */
+async function hasSession() {
+  if (sessionStorage.getItem("arroz-session") === "demo") return true;
+  try {
+    const { data } = await sbClient.auth.getSession();
+    return !!data.session;
+  } catch {
+    return false;
+  }
+}
+
+function authMessage(err) {
+  const m = ((err && err.message) || "").toLowerCase();
+  if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";
+  if (m.includes("not confirmed")) return "Aún no confirmas tu correo. Revisa tu bandeja de entrada (y spam).";
+  if (m.includes("already registered")) return "Ese correo ya tiene una cuenta. Usa «Ingresar».";
+  if (m.includes("at least")) return "La contraseña debe tener al menos 8 caracteres.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Demasiados intentos o correos enviados. Espera unos minutos e inténtalo de nuevo.";
+  if (m.includes("invalid") && m.includes("email")) return "El correo electrónico no es válido.";
+  if (m.includes("same password")) return "La nueva contraseña debe ser distinta a la anterior.";
+  if (m.includes("failed to fetch") || m.includes("network")) return "Sin conexión. Revisa tu internet.";
+  return "No se pudo completar la operación. Inténtalo de nuevo.";
+}
+
 /* INICIO DE SESIÓN */
 const loginForm = $("#loginForm");
 
 if (loginForm) {
-  $("#showPassword").addEventListener("click",() => {
-    const field = $("#password");
-    const show = field.type === "password";
-    field.type = show ? "text" : "password";
+  let mode = "login"; // login | signup | recovery
+  const MIN_PASS = 8;
+  const error = $("#loginError");
+  const info = $("#loginInfo");
+  const submitBtn = $("#loginSubmitBtn");
+  const pageUrl = file => new URL(file, window.location.href).href;
+
+  const say = (msg, ok = false) => {
+    error.textContent = ok ? "" : msg;
+    info.textContent = ok ? msg : "";
+  };
+
+  const setBusy = busy => {
+    submitBtn.disabled = busy;
+    $("#forgotBtn").disabled = busy;
+    $("#magicBtn").disabled = busy;
+  };
+
+  function setMode(next) {
+    mode = next;
+    say("");
+    $$(".auth-tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+    $("#authTabs").hidden = mode === "recovery";
+    $("#emailBlock").hidden = mode === "recovery";
+    $("#confirmBlock").hidden = mode === "login";
+    $("#authLinks").hidden = mode !== "login";
+    $("#password").autocomplete = mode === "login" ? "current-password" : "new-password";
+    $("#passwordLabel").textContent = mode === "recovery" ? "Nueva contraseña" : "Contraseña";
+    $("#submitLabel").textContent = {
+      login: "Ingresar", signup: "Crear cuenta", recovery: "Guardar contraseña"
+    }[mode];
+    $("#authSubtitle").textContent = mode === "recovery"
+      ? "Escribe tu nueva contraseña."
+      : "Usa tu correo electrónico (Gmail, Outlook, Hotmail, Yahoo u otro).";
+  }
+
+  $$(".auth-tab").forEach(tab => tab.addEventListener("click", () => setMode(tab.dataset.mode)));
+
+  $("#showPassword").addEventListener("click", () => {
+    const show = $("#password").type === "password";
+    $("#password").type = show ? "text" : "password";
+    $("#password2").type = show ? "text" : "password";
     $("#showPassword").textContent = show ? "Ocultar" : "Mostrar";
   });
 
+  /* BLOQUEO TEMPORAL TRAS INTENTOS FALLIDOS */
+  let lockTimer = null;
   function checkLockout() {
-    const lockoutUntil = localStorage.getItem("arroz-lockout");
-
-    if (lockoutUntil) {
-      const remaining = Math.ceil((Number(lockoutUntil) - Date.now()) / 1000);
-
-      if (remaining > 0) {
-        setLockoutState(remaining);
-        return true;
-      }
-
-      localStorage.removeItem("arroz-lockout");
-      localStorage.setItem("arroz-attempts","0");
+    const until = Number(localStorage.getItem("arroz-lockout") || 0);
+    const remaining = Math.ceil((until - Date.now()) / 1000);
+    if (until && remaining > 0) {
+      setBusy(true);
+      say(`Demasiados intentos fallidos. Bloqueado por ${remaining}s.`);
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(checkLockout, 1000);
+      return true;
     }
+    if (until) {
+      localStorage.removeItem("arroz-lockout");
+      localStorage.setItem("arroz-attempts", "0");
+      setBusy(false);
+      say("");
+    }
+    return false;
+  }
+  checkLockout();
 
+  function registerFailure() {
+    const attempts = Number(localStorage.getItem("arroz-attempts") || "0") + 1;
+    localStorage.setItem("arroz-attempts", attempts);
+    if (attempts >= MAX_ATTEMPTS) {
+      localStorage.setItem("arroz-lockout", Date.now() + LOCKOUT_TIME * 1000);
+      checkLockout();
+      return true;
+    }
     return false;
   }
 
-  function setLockoutState(seconds) {
-    const error = $("#loginError");
-    const submitBtn = $("#loginSubmitBtn");
-    const userField = $("#username");
-    const passField = $("#password");
+  const getEmail = () => $("#email").value.trim();
+  const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
-    userField.disabled = true;
-    passField.disabled = true;
-    submitBtn.disabled = true;
-
-    let timeLeft = seconds;
-    error.textContent = `Demasiados intentos fallidos. Bloqueado por ${timeLeft}s.`;
-
-    const timer = setInterval(() => {
-      timeLeft--;
-
-      if (timeLeft > 0) {
-        error.textContent = `Demasiados intentos fallidos. Bloqueado por ${timeLeft}s.`;
-      } else {
-        clearInterval(timer);
-        error.textContent = "";
-        userField.disabled = false;
-        passField.disabled = false;
-        submitBtn.disabled = false;
-        localStorage.setItem("arroz-attempts","0");
-        localStorage.removeItem("arroz-lockout");
-      }
-    },1000);
-  }
-
-  checkLockout();
-
-  loginForm.addEventListener("submit",event => {
+  loginForm.addEventListener("submit", async event => {
     event.preventDefault();
-
     if (checkLockout()) return;
 
-    const user = $("#username").value.trim();
+    const email = getEmail();
     const pass = $("#password").value;
-    const error = $("#loginError");
+    say("");
 
-    if (!user || !pass) {
-      error.textContent = "Completa el usuario y la contraseña.";
-      return;
+    if (mode !== "recovery" && !validEmail(email)) return say("Escribe un correo electrónico válido.");
+    if (!pass) return say("Escribe tu contraseña.");
+
+    if (mode !== "login") {
+      if (pass.length < MIN_PASS) return say(`La contraseña debe tener al menos ${MIN_PASS} caracteres.`);
+      if (pass !== $("#password2").value) return say("Las contraseñas no coinciden.");
     }
 
-    if (user === DEMO_USER && pass === DEMO_PASSWORD) {
-      localStorage.setItem("arroz-attempts","0");
-      sessionStorage.setItem("arroz-session","active");
-      window.location.href = "carga.html";
-    } else {
-      const attempts = Number(localStorage.getItem("arroz-attempts") || "0") + 1;
-      localStorage.setItem("arroz-attempts",attempts);
-
-      const remainingAttempts = MAX_ATTEMPTS - attempts;
-
-      if (attempts >= MAX_ATTEMPTS) {
-        const lockoutUntil = Date.now() + LOCKOUT_TIME * 1000;
-        localStorage.setItem("arroz-lockout",lockoutUntil);
-        checkLockout();
+    setBusy(true);
+    try {
+      if (mode === "login") {
+        const { error: err } = await sbClient.auth.signInWithPassword({ email, password: pass });
+        if (err) {
+          const locked = registerFailure();
+          if (!locked) say(authMessage(err));
+          return;
+        }
+        localStorage.setItem("arroz-attempts", "0");
+        sessionStorage.removeItem("arroz-session");
+        window.location.href = "carga.html";
+      } else if (mode === "signup") {
+        const { data, error: err } = await sbClient.auth.signUp({
+          email, password: pass,
+          options: { emailRedirectTo: pageUrl("carga.html") }
+        });
+        if (err) return say(authMessage(err));
+        if (data.user && data.user.identities && data.user.identities.length === 0) {
+          return say("Ese correo ya tiene una cuenta. Usa «Ingresar».");
+        }
+        if (data.session) {
+          window.location.href = "carga.html";
+        } else {
+          say("Cuenta creada. Te enviamos un correo para confirmarla; revisa tu bandeja de entrada (y spam).", true);
+        }
       } else {
-        error.textContent =
-          `Usuario o contraseña incorrectos. Te quedan ${remainingAttempts} intento(s).`;
+        const { error: err } = await sbClient.auth.updateUser({ password: pass });
+        if (err) return say(authMessage(err));
+        say("Contraseña actualizada. Entrando...", true);
+        setTimeout(() => { window.location.href = "carga.html"; }, 1200);
       }
+    } catch (err) {
+      say(authMessage(err));
+    } finally {
+      if (!checkLockout() && mode !== "recovery") setBusy(false);
+      if (mode === "recovery") setBusy(false);
     }
   });
+
+  $("#forgotBtn").addEventListener("click", async () => {
+    const email = getEmail();
+    if (!validEmail(email)) return say("Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».");
+    setBusy(true);
+    const { error: err } = await sbClient.auth.resetPasswordForEmail(email, { redirectTo: pageUrl("index.html") });
+    setBusy(false);
+    say(err ? authMessage(err) : "Si el correo existe, te enviamos un enlace para restablecer tu contraseña.", !err);
+  });
+
+  $("#magicBtn").addEventListener("click", async () => {
+    const email = getEmail();
+    if (!validEmail(email)) return say("Escribe tu correo arriba y vuelve a pulsar el botón.");
+    setBusy(true);
+    const { error: err } = await sbClient.auth.signInWithOtp({
+      email, options: { emailRedirectTo: pageUrl("carga.html") }
+    });
+    setBusy(false);
+    say(err ? authMessage(err) : "Listo. Revisa tu correo y abre el enlace para entrar sin contraseña.", !err);
+  });
+
+  $("#demoBtn").addEventListener("click", () => {
+    sessionStorage.setItem("arroz-session", "demo");
+    window.location.href = "carga.html";
+  });
+
+  /* ENLACE DE RECUPERACIÓN / SESIÓN EXISTENTE */
+  const isRecovery = /type=recovery/.test(window.location.hash);
+  sbClient.auth.onAuthStateChange(event => {
+    if (event === "PASSWORD_RECOVERY") setMode("recovery");
+  });
+  if (!isRecovery) {
+    hasSession().then(ok => { if (ok) window.location.href = "carga.html"; });
+  }
 }
 
 /* PANTALLA DE CARGA: 5 SEGUNDOS */
 if (document.querySelector(".loading-page")) {
-  if (!sessionStorage.getItem("arroz-session")) {
-    window.location.href = "index.html";
-  } else {
-    setTimeout(() => {
-      window.location.href = "plataforma.html";
-    },5000);
-  }
+  hasSession().then(ok => {
+    if (!ok) {
+      window.location.href = "index.html";
+    } else {
+      setTimeout(() => { window.location.href = "plataforma.html"; }, 5000);
+    }
+  });
 }
 
 /* INICIAR PLATAFORMA */
 if ($("#view-resumen")) {
-  setupPlatform();
+  hasSession().then(ok => {
+    if (ok) setupPlatform();
+    else window.location.href = "index.html";
+  });
 }
 
 /* SERVICE WORKER */
