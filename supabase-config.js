@@ -1,4 +1,4 @@
-/* CONEXIÓN A SUPABASE (clave pública: es seguro publicarla en GitHub) */
+ /* CONEXIÓN A SUPABASE (clave pública: es seguro publicarla en GitHub) */
 const SUPABASE_URL = "https://ocfzbspdmnmznjecpziv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mKcQW-zZxPtEzV_cRgUWlQ_SX590V3c";
 
