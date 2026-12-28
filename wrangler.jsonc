@@ -1,5 +1,13 @@
 {
-  "name": "inventario-de-arroz2",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." }
+  "name": "inventario-de-arroz",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
 }
