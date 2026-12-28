@@ -1,6 +1,5 @@
 {
-  // wrangler.jsonc
-"nombre": "inventario-de-arroz2",
+  "name": "inventario-de-arroz2",
   "compatibility_date": "2026-12-28",
   "assets": {
     "directory": "./"
