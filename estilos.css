@@ -184,3 +184,29 @@ body.dark .action-btn.delete{color:#ffaaa0}
 .link-btn:disabled{opacity:.5;cursor:default}
 .login-hint .link-btn{display:block;margin-top:6px}
 [hidden]{display:none!important}
+/* IMÁGENES DE LA PÁGINA DE INICIO */
+
+.login-brand {
+    position: relative;
+}
+
+.imagen-cultivo {
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+    display: block;
+}
+
+.login-card {
+    position: relative;
+}
+
+.imagen-cosechadora {
+    width: 105px;
+    height: 65px;
+    object-fit: cover;
+    position: absolute;
+    top: 20px;
+    right: 25px;
+    border-radius: 5px;
+}
