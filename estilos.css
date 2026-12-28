@@ -184,8 +184,6 @@ body.dark .action-btn.delete{color:#ffaaa0}
 .link-btn:disabled{opacity:.5;cursor:default}
 .login-hint .link-btn{display:block;margin-top:6px}
 [hidden]{display:none!important}
-/* IMÁGENES DE LA PÁGINA DE INICIO */
-
 .login-brand {
     position: relative;
 }
@@ -195,6 +193,7 @@ body.dark .action-btn.delete{color:#ffaaa0}
     height: 130px;
     object-fit: cover;
     display: block;
+    transform: translateY(-25px);
 }
 
 .login-card {
